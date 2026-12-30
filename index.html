@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>DevArt</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:0;background:#0f3a2f;color:#f6f3ec;font:16px/1.7 system-ui,Tahoma,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:30px 16px}h1{font-family:Georgia,serif;margin:0}input,button,a.b{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border-radius:10px;border:1px solid #c8a24a;font:inherit}input{background:#fff;color:#111;direction:ltr}button,a.b{background:#a8232e;color:#fff;font-weight:700;text-decoration:none}.c{background:#fff;color:#111;border-radius:12px;padding:8px;margin:8px 0}</style></head><body><main><h1>DevArt</h1><div>ديڤارت للتشطيبات و المقاولات</div><div id="g">جاري التحميل…</div></main>
+<style>body{margin:0;background:#0f3a2f;color:#f6f3ec;font:16px/1.7 system-ui,Tahoma,sans-serif;text-align:center}main{max-width:420px;margin:auto;padding:30px 16px}h1{font-family:Georgia,serif;margin:0}input,button,a.b{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border-radius:999px;border:1.5px solid #c8a24a;font:inherit}input{background:#fff;color:#111;direction:ltr}button,a.b{background:#a8232e;color:#fff;font-weight:700;text-decoration:none}.c{background:#fff;color:#111;border-radius:12px;padding:8px;margin:8px 0}</style></head><body><main><h1>DevArt</h1><div>ديڤارت للتشطيبات و المقاولات</div><div id="g">جاري التحميل…</div></main>
 <script>
 var DVCFG={apiKey:"AIzaSyBdYocjudpx6S8gA3Q0F9eeH7g_i5GLX8c",authDomain:"devart-a10ce.firebaseapp.com",projectId:"devart-a10ce",storageBucket:"devart-a10ce.firebasestorage.app",messagingSenderId:"828183921113",appId:"1:828183921113:web:49e416ad4d8569880159c8"};
 (function(){
@@ -15,10 +15,11 @@ btn('حساب جديد',function(){return auth.createUserWithEmailAndPassword(m.
 btn('الدخول بالجيميل',function(){return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())})}
 function open_(u){g.textContent='جاري فتح البرنامج…';return db.doc('app/main').get().then(function(s){
 if(!s.exists){g.textContent='البرنامج لسه مترفعش.';out();return}
-window.DV_UID=u.uid;window.claude={use:function(n){return Promise.resolve(n=='db'?db:n=='user'?{id:function(){return Promise.resolve(u.uid)}}:null)}};
+window.DV_UID=u.uid;var ai={limits:function(){return Promise.resolve({images:{maxCount:5}})},json:function(q,o){var k=localStorage.getItem('dvkey');if(!k)return Promise.reject(new Error('اضغط «مفتاح قراءة الرسمة» الأول'));return Promise.all(o.images.map(function(b){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:r.result.split(',')[1]}})};r.readAsDataURL(b)})})).then(function(im){return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:8000,messages:[{role:'user',content:im.concat([{type:'text',text:q}])}]})})}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error.message);var s=j.content.map(function(c){return c.text||''}).join('');return JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))})}};
+window.claude={use:function(n){return Promise.resolve(n=='db'?db:n=='sample'?ai:n=='user'?{id:function(){return Promise.resolve(u.uid)}}:null)}};
 document.open();document.write(s.data().html);document.close()})}
 function ownerView(u){g.textContent='';el('div','أهلاً يا صاحب البرنامج');
-btn('افتح البرنامج',function(){return open_(u)});
+btn('افتح البرنامج',function(){history.replaceState(null,'',location.pathname);return open_(u)});
 el('div','رفع أو تحديث البرنامج (اختار app.html)');var f=el('input');f.type='file';f.accept='.html';
 f.onchange=function(){f.files[0].text().then(function(h){if(h.indexOf('DevArt')<0)throw new Error('ملف غلط');return db.doc('app/main').set({html:h})}).then(function(){el('div','اترفع ✅')}).catch(function(e){el('div','ماتمش: '+(e.code||e.message))})};
 el('div','طلبات المهندسين');
@@ -32,7 +33,7 @@ el('div','انت مين؟');
 btn('مهندس',function(){return db.doc('members/'+u.uid).set({email:u.email,status:'pending'}).then(function(){return userView(u)})});
 btn('عميل',function(){return db.doc('members/'+u.uid).set({email:u.email,status:'client'}).then(function(){return userView(u)})});out()})}
 function route(u){g.textContent='جاري التحميل…';return db.doc('config/owner').get().then(function(o){
-if(o.exists&&o.data().uid==u.uid)return ownerView(u);
+if(o.exists&&o.data().uid==u.uid){window.DV_OWNER=1;if(location.hash=='#admin')return ownerView(u);return db.doc('app/main').get().then(function(s){return s.exists?open_(u):ownerView(u)})}
 if(!o.exists){g.textContent='';btn('أنا صاحب البرنامج',function(){return db.doc('config/owner').set({uid:u.uid}).then(function(){return route(u)})});out();return}
 return userView(u)}).catch(function(e){g.textContent='ماتمش: '+(e.code||e.message)+' (راجع قواعد Firebase)';out()})}
 load('app').then(function(){return Promise.all([load('auth'),load('firestore')])}).then(function(){firebase.initializeApp(DVCFG);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(function(u){u?route(u):login()})}).catch(function(){g.textContent='مفيش اتصال بجوجل، جرب تاني.'});
